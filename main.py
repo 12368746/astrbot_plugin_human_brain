@@ -990,6 +990,70 @@ class HumanBrain(Star):
                 self._save(self._default(sid))
             yield event.plain_result("人脑状态已重置。")
             return
+        if len(parts) > 1 and parts[1] in ("帮助", "help", "用法", "?"):
+            yield event.plain_result(
+                "人脑指令（管理员）：\n"
+                "/脑  查看当前会话的脑状态\n"
+                "/脑 帮助  显示本帮助\n"
+                "/脑 重置  清空当前会话的脑状态\n"
+                "/脑 自动 开｜关  开关自主决策\n"
+                "/脑 睡｜醒  让她睡下 / 叫醒\n"
+                "/脑 喂｜抱｜放松  手动干预\n"
+                "网页面板：AstrBot 后台 → 插件 → 人脑 → 面板"
+            )
+            return
+        if len(parts) > 1 and parts[1] in ("睡", "睡觉", "睡一觉", "sleep"):
+            async with self._lock:
+                st = self._load(sid)
+                now = time.time()
+                st["asleep"] = True
+                st["sleep_start"] = now
+                st["sleep_stage"] = "light"
+                self._save(st)
+            yield event.plain_result("已睡下。")
+            return
+        if len(parts) > 1 and parts[1] in ("醒", "叫醒", "wake"):
+            async with self._lock:
+                st = self._load(sid)
+                now = time.time()
+                st["woke_stage"] = st.get("sleep_stage") or "light"
+                st["asleep"] = False
+                st["sleep_stage"] = "wake"
+                st["woke_ts"] = now
+                st["drive"]["sleepiness"] = _clamp(float(st["drive"].get("sleepiness", 50)) - 20)
+                self._consolidate(st, now)
+                self._save(st)
+            yield event.plain_result("已叫醒。")
+            return
+        if len(parts) > 1 and parts[1] in ("喂", "喂饭", "feed"):
+            async with self._lock:
+                st = self._load(sid)
+                st["drive"]["hunger"] = _clamp(float(st["drive"].get("hunger", 30)) - 45)
+                st["drive"]["thirst"] = _clamp(float(st["drive"].get("thirst", 30)) - 20)
+                st["emo"]["joy"] = _clamp(float(st["emo"].get("joy", 0)) + 6)
+                st["chem"]["endorphin"] = _clamp(float(st["chem"].get("endorphin", 45)) + 5)
+                self._save(st)
+            yield event.plain_result("已喂饭。")
+            return
+        if len(parts) > 1 and parts[1] in ("抱", "抱一下", "hug"):
+            async with self._lock:
+                st = self._load(sid)
+                st["chem"]["oxytocin"] = _clamp(float(st["chem"].get("oxytocin", 45)) + 12)
+                st["chem"]["endorphin"] = _clamp(float(st["chem"].get("endorphin", 45)) + 8)
+                st["drive"]["social"] = _clamp(float(st["drive"].get("social", 35)) - 25)
+                st["emo"]["trust"] = _clamp(float(st["emo"].get("trust", 0)) + 6)
+                self._save(st)
+            yield event.plain_result("已抱一下。")
+            return
+        if len(parts) > 1 and parts[1] in ("放松", "relax"):
+            async with self._lock:
+                st = self._load(sid)
+                st["chem"]["cortisol"] = _clamp(float(st["chem"].get("cortisol", 20)) - 18)
+                st["chem"]["noradrenaline"] = _clamp(float(st["chem"].get("noradrenaline", 40)) - 10)
+                st["chem"]["serotonin"] = _clamp(float(st["chem"].get("serotonin", 55)) + 5)
+                self._save(st)
+            yield event.plain_result("已放松。")
+            return
         if len(parts) > 1 and parts[1] in ("自动", "auto"):
             want = None
             if len(parts) > 2:
