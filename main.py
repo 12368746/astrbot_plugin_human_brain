@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""人脑插件：连续时间演化的内部状态。
+"""鱼脑插件：连续时间演化的内部状态。
 
 - 神经递质（多巴胺/血清素/去甲肾上腺素/催产素/皮质醇）
 - 情绪（喜/怒/哀/惧/羞）
@@ -188,8 +188,8 @@ class HumanBrain(Star):
             try:
                 reg = getattr(self.context, "register_web_api", None)
                 if callable(reg) and web_request is not None:
-                    reg("/astrbot_plugin_human_brain/state", self.web_state, ["GET"], "读人脑状态")
-                    reg("/astrbot_plugin_human_brain/reset", self.web_reset, ["POST"], "重置人脑状态")
+                    reg("/astrbot_plugin_human_brain/state", self.web_state, ["GET"], "读鱼脑状态")
+                    reg("/astrbot_plugin_human_brain/reset", self.web_reset, ["POST"], "重置鱼脑状态")
                     reg("/astrbot_plugin_human_brain/action", self.web_action, ["POST"], "干预大脑")
                     reg("/astrbot_plugin_human_brain/preview", self.web_preview, ["GET"], "注入预览")
             except Exception as e:  # noqa: BLE001
@@ -988,18 +988,18 @@ class HumanBrain(Star):
         if len(parts) > 1 and parts[1] in ("重置", "reset"):
             async with self._lock:
                 self._save(self._default(sid))
-            yield event.plain_result("人脑状态已重置。")
+            yield event.plain_result("鱼脑状态已重置。")
             return
         if len(parts) > 1 and parts[1] in ("帮助", "help", "用法", "?"):
             yield event.plain_result(
-                "人脑指令（管理员）：\n"
+                "鱼脑指令（管理员）：\n"
                 "/脑  查看当前会话的脑状态\n"
                 "/脑 帮助  显示本帮助\n"
                 "/脑 重置  清空当前会话的脑状态\n"
                 "/脑 自动 开｜关  开关自主决策\n"
                 "/脑 睡｜醒  让她睡下 / 叫醒\n"
                 "/脑 喂｜抱｜放松  手动干预\n"
-                "网页面板：AstrBot 后台 → 插件 → 人脑 → 面板"
+                "网页面板：AstrBot 后台 → 插件 → 鱼脑 → 面板"
             )
             return
         if len(parts) > 1 and parts[1] in ("睡", "睡觉", "睡一觉", "sleep"):
@@ -1091,6 +1091,12 @@ class HumanBrain(Star):
                 "睡着了。" if st.get("asleep") else ("念头：" + st.get("thought", "") if st.get("thought") else "醒着。"),
             )
         )
+
+    @filter.command("鱼脑")
+    @filter.permission_type(filter.PermissionType.ADMIN)
+    async def cmd_fish_brain(self, event: AstrMessageEvent):
+        async for result in self.cmd_brain(event):
+            yield result
 
     # ---------------------------------------------------------- 后台循环
     async def _loop(self) -> None:

@@ -1,7 +1,7 @@
 {
   "enabled": {
     "type": "bool",
-    "description": "启用人脑",
+    "description": "启用鱼脑",
     "default": true,
     "hint": "总开关；关闭后不注入、不自动演化、不更新面板状态。"
   },

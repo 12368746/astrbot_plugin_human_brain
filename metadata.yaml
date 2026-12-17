@@ -1,12 +1,12 @@
 name: astrbot_plugin_human_brain
-display_name: 人脑
+display_name: 鱼脑
 desc: 给机器人一副会自己变的脑子：神经递质、情绪、驱力、注意力、走神、睡眠分期、做梦、记忆重构、习惯化、奖励预测误差、触发点、关系、内心话与自主决策，按真实时间连续演化；支持私聊与群聊（默认仅私聊，可在配置中开启群聊）。
 author: yg
-version: 2.1.1
+version: 2.2.0
 repo: https://github.com/12368746/astrbot_plugin_human_brain
 
 views:
   - name: panel
-    title: 人脑
+    title: 鱼脑
     description: 神经递质、情绪、驱力、念头
     target: plugin_page
