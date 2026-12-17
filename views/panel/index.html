@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>人脑图谱</title>
+<style>
+:root{--bg:#060b14;--card:#0b1626;--line:#1b2d44;--fg:#d9e9fa;--dim:#7391ad;--acc:#7fd0ff;--pink:#ff8fbb;--violet:#b89bff;--amber:#ffc27a;--green:#84f0c0}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#060b14;color:var(--fg);font:13px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{background:radial-gradient(1000px 620px at 50% 26%, rgba(40,110,200,.16), transparent 66%), #060b14}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(6,11,20,.8);backdrop-filter:blur(8px);position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:16px;letter-spacing:2px;color:var(--acc);text-shadow:0 0 18px rgba(127,208,255,.55)}
+header .sub{color:var(--dim);font-size:11px} header .sp{flex:1}
+button{background:rgba(127,208,255,.10);border:1px solid rgba(127,208,255,.36);color:var(--fg);border-radius:10px;padding:6px 13px;font-size:12px;cursor:pointer}
+button:hover{background:rgba(127,208,255,.22)} button:active{transform:scale(.97)}
+.wrap{max-width:1240px;margin:0 auto;padding:12px}
+.net{position:relative;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 46%, rgba(14,34,62,.95), rgba(4,8,16,.98) 78%);box-shadow:0 0 80px rgba(20,70,140,.16) inset}
+.brainart{position:absolute;left:13%;top:7%;width:74%;height:86%;object-fit:contain;opacity:.30;filter:invert(1) sepia(1) saturate(2.5) hue-rotate(175deg) brightness(1.1) drop-shadow(0 0 22px rgba(90,160,255,.35));pointer-events:none}
+canvas#net{display:block;width:100%;height:auto;aspect-ratio:1000/620;position:relative;z-index:1}
+.hud{position:absolute;left:16px;top:14px;font-size:11px;color:#9cc6e6;letter-spacing:.4px;pointer-events:none;line-height:1.7}
+.hud b{color:#d6efff;font-weight:600}
+.hud .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#7cf0b8;margin-right:5px;box-shadow:0 0 8px #7cf0b8}
+.legend{position:absolute;right:16px;top:14px;display:flex;flex-wrap:wrap;gap:6px 10px;max-width:56%;justify-content:flex-end;font-size:10px;color:#8ba8c2;pointer-events:none}
+.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 2px 0}
+.controls button{font-size:12px;padding:6px 14px}
+.card.wide{grid-column:1/-1}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.tab{background:rgba(127,208,255,.07);border:1px solid rgba(127,208,255,.22);color:#9cc6e6;border-radius:9px;padding:6px 12px;font-size:12px;cursor:pointer}
+.tab.active{background:rgba(127,208,255,.22);color:#e6f6ff;border-color:rgba(127,208,255,.6);box-shadow:0 0 12px rgba(127,208,255,.25)}
+.pane{display:none}
+.pane.show{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:12px}
+.card{background:rgba(11,22,38,.78);border:1px solid var(--line);border-radius:14px;padding:10px 13px}
+.card h2{margin:0 0 8px;font-size:11px;color:var(--dim);font-weight:600;letter-spacing:1.2px}
+.row{display:flex;align-items:center;gap:7px;margin:5px 0;font-size:11px}
+.row .k{flex:0 0 74px;color:#aac4da}
+.row .bar{flex:1;height:7px;background:rgba(255,255,255,.055);border-radius:4px;overflow:hidden}
+.row .bar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#5fb6ff,#ff8fbb);transition:width .5s}
+.row .v{flex:0 0 30px;text-align:right;color:var(--dim);font-size:10px}
+.wave{width:100%;display:block;height:120px}
+.note{font-size:11px;color:#9db7cd;line-height:1.6;min-height:18px;margin-top:4px}
+.tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:7px;background:rgba(255,143,187,.14);color:#ffd3e2;margin-right:5px}
+.mem{font-size:10px;color:#7f9ab3;margin-top:3px;padding-left:7px;border-left:2px solid #25405c}
+pre#preview{margin:6px 0 0;font:10px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#8fb3cc;white-space:pre-wrap;background:rgba(0,0,0,.25);border-radius:8px;padding:8px;max-height:150px;overflow:auto}
+@media(max-width:640px){.legend{max-width:50%;font-size:9px;gap:3px 6px}.hud{font-size:10px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧠 人脑图谱</h1><span id="who" class="sub"></span><span class="sp"></span>
+  <span id="clock" class="sub"></span>
+  <button id="reset">重置</button><button id="refresh">刷新</button>
+</header>
+<div class="wrap">
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="net">脑网络</button>
+    <button class="tab" data-tab="chem">化学</button>
+    <button class="tab" data-tab="history">历史</button>
+    <button class="tab" data-tab="mind">脑波·人格</button>
+    <button class="tab" data-tab="now">此刻</button>
+    <button class="tab" data-tab="memory">记忆</button>
+    <button class="tab" data-tab="relation">关系</button>
+    <button class="tab" data-tab="dream">梦·独白</button>
+  </div>
+
+  <div class="pane show" id="pane-net">
+    <div class="net">
+      <canvas id="net"></canvas>
+      <div class="hud"><span class="dot"></span><b id="stateTxt">醒着</b><br><span id="thoughtTxt"></span></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="controls">
+      <button data-act="sleep">睡一觉</button>
+      <button data-act="wake">叫醒</button>
+      <button data-act="feed">喂饭</button>
+      <button data-act="hug">抱一下</button>
+      <button data-act="relax">放松</button>
+      <button id="autoBtn" data-act="auto_toggle">自动决策：开</button>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-chem">
+    <div class="cards">
+      <section class="card"><h2>神经递质</h2><div id="chem"></div></section>
+      <section class="card"><h2>情绪</h2><div id="emo"></div></section>
+      <section class="card"><h2>驱力</h2><div id="drive"></div></section>
+      <section class="card"><h2>冲动 / 抑制</h2><div id="impctl"></div></section>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-history">
+    <div class="cards">
+      <section class="card wide"><h2>24 小时 · 神经递质曲线</h2><canvas id="hist" class="wave" style="height:160px"></canvas></section>
+      <section class="card wide"><h2>情绪热力图（24h）</h2><canvas id="heat" class="wave" style="height:150px"></canvas></section>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-mind">
+    <div class="cards">
+      <section class="card"><h2>脑波</h2><canvas id="eeg" class="wave"></canvas></section>
+      <section class="card"><h2>性格基线</h2><div id="traits"></div></section>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-now">
+    <div class="cards">
+      <section class="card wide"><h2>此刻</h2>
+        <div id="summary" class="note"></div>
+        <div id="thought" class="note"></div><div id="focus" class="note"></div><div id="autoTxt" class="note"></div><div id="coping" class="note"></div>
+        <div class="note" style="margin-top:8px;color:#6e8ca6">注入给模型的预览</div>
+        <pre id="preview">--</pre>
+      </section>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-memory">
+    <div class="cards">
+      <section class="card"><h2>最近记忆</h2><div id="mem"></div></section>
+      <section class="card"><h2>长期记忆</h2><div id="ltm"></div></section>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-relation">
+    <div class="cards">
+      <section class="card"><h2>关系</h2><div id="rel"></div></section>
+      <section class="card"><h2>触发点</h2><div id="trig"></div></section>
+      <section class="card wide"><h2>自动决策记录</h2><div id="autolog"></div></section>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-dream">
+    <div class="cards">
+      <section class="card"><h2>梦日记</h2><div id="dreamlog"></div></section>
+      <section class="card"><h2>内心话</h2><div id="innerlog"></div></section>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  "use strict";
+  var bridge = window.AstrBotPluginView || window.AstrBotPluginPage || null;
+  function waitBridge(timeout){
+    return new Promise(function(resolve){
+      var b = window.AstrBotPluginView || window.AstrBotPluginPage;
+      if (b) return resolve(b);
+      var t0 = Date.now();
+      var t = setInterval(function(){
+        var x = window.AstrBotPluginView || window.AstrBotPluginPage;
+        if (x) { clearInterval(t); resolve(x); }
+        else if (Date.now() - t0 > (timeout||6000)) { clearInterval(t); resolve(null); }
+      }, 80);
+    });
+  }
+  async function apiGet(ep, params){
+    var b = bridge || await waitBridge();
+    if (b) { try { var d = await b.apiGet(ep, params||{}); return d && d.data !== undefined ? d.data : d; } catch(e){} }
+    try {
+      var qs = new URLSearchParams(params||{}).toString();
+      var r = await fetch("/api/v1/plugins/extensions/astrbot_plugin_human_brain/"+ep+(qs?"?"+qs:""), {credentials:"same-origin"});
+      var j = await r.json(); return j && j.data !== undefined ? j.data : j;
+    } catch(e){ return null; }
+  }
+  async function apiPost(ep, body){
+    var b = bridge || await waitBridge();
+    if (b) { try { var d = await b.apiPost(ep, body||{}); return d && d.data !== undefined ? d.data : d; } catch(e){} }
+    try {
+      var r = await fetch("/api/v1/plugins/extensions/astrbot_plugin_human_brain/"+ep, {method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body||{})});
+      var j = await r.json(); return j && j.data !== undefined ? j.data : j;
+    } catch(e){ return null; }
+  }
+
+  var CHEM = [["dopamine","多巴胺"],["serotonin","血清素"],["noradrenaline","去甲肾上腺素"],["oxytocin","催产素"],["cortisol","皮质醇"],["endorphin","内啡肽"],["melatonin","褪黑素"]];
+  var EMO = [["joy","喜"],["trust","信任"],["fear","惧"],["surprise","惊"],["sadness","哀"],["disgust","厌"],["anger","怒"],["anticipation","期待"],["shame","羞"]];
+  var DRV = [["hunger","饿"],["thirst","渴"],["sleepiness","困"],["social","社交"],["fatigue","疲劳"],["curiosity","好奇"]];
+  var TRAIT = [["openness","开放"],["conscientiousness","尽责"],["extraversion","外向"],["agreeableness","宜人"],["neuroticism","神经质"]];
+  var REL = [["bond","亲近"],["respect","尊重"],["resent","怨气"]];
+  var IC = [["impulse","冲动"],["control","抑制"]];
+  function rows(el, defs, obj){
+    obj = obj || {};
+    el.innerHTML = defs.map(function(d){
+      var v = Number(obj[d[0]] || 0);
+      return '<div class="row"><span class="k">'+d[1]+'</span><div class="bar"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></div><span class="v">'+Math.round(v)+'</span></div>';
+    }).join("");
+  }
+
+  // ---------- 数据 ----------
+  var sstate = null, levels = {};
+  function clamp(x){ x=Number(x)||0; return Math.max(0,Math.min(100,x)); }
+  function calcLevels(s){
+    if (!s) return {};
+    var c=s.chem||{}, e=s.emo||{}, d=s.drive||{};
+    var now=Date.now()/1000;
+    var focusFresh = s.focus && now-(s.focus_ts||0) < 1800;
+    var thoughtFresh = s.thought && now-(s.thought_ts||0) < 3600;
+    var mem = (s.memory||[]).length;
+    return {
+      pfc: clamp(0.5*(c.serotonin||50)+0.3*(100-(d.sleepiness||0))+0.2*(100-(c.cortisol||0))-0.1*(d.fatigue||0)),
+      acc: clamp(0.6*(c.cortisol||0)+0.4*(e.anger||0)),
+      amygdala: clamp(Math.max(e.anger||0,e.fear||0)*0.8 + (c.cortisol||0)*0.3 + (e.disgust||0)*0.3),
+      hippocampus: clamp(20 + mem*8 + (thoughtFresh?20:0)),
+      thalamus: clamp(focusFresh?78:25),
+      hypothalamus: clamp(Math.max(d.hunger||0,d.thirst||0,d.sleepiness||0,d.social||0)),
+      striatum: clamp((c.dopamine||0)*0.7 + (c.endorphin||0)*0.3),
+      insula: clamp((d.fatigue||0)*0.3 + (c.oxytocin||0)*0.2 + (c.noradrenaline||0)*0.2 + (c.endorphin||0)*0.2 + (d.curiosity||0)*0.1),
+      dmn: clamp(s.asleep?88:(thoughtFresh?68:25)),
+      brainstem: clamp(s.asleep?88:45+(d.sleepiness||0)*0.3),
+      cerebellum: clamp(30+(100-(d.fatigue||0))*0.2),
+      broca: clamp(focusFresh?58:25)
+    };
+  }
+  function calcEEG(s){
+    if (!s) return {delta:10,theta:10,alpha:30,beta:30,gamma:10};
+    var c=s.chem||{}, e=s.emo||{}, d=s.drive||{};
+    var now=Date.now()/1000;
+    var focusFresh = s.focus && now-(s.focus_ts||0) < 1800;
+    var thoughtFresh = s.thought && now-(s.thought_ts||0) < 3600;
+    return {
+      delta: clamp(s.asleep?70+(100-(d.sleepiness||0))*0.2 : (100-(d.sleepiness||0))*0.15),
+      theta: clamp((d.sleepiness||0)*0.6 + (thoughtFresh?22:0) + (d.fatigue||0)*0.2),
+      alpha: clamp(55 - (focusFresh?25:0) + ((c.serotonin||50)-50)*0.3 - (d.fatigue||0)*0.2),
+      beta: clamp((c.noradrenaline||40)*0.6 + (focusFresh?32:0)),
+      gamma: clamp((d.curiosity||0)*0.3 + (e.joy||0)*0.25 + (e.surprise||0)*0.3 + (e.anger||0)*0.25)
+    };
+  }
+
+  // ---------- 画布：解剖图 ----------
+  var netCanvas=null, nctx=null, eegCanvas=null, ectx=null, dpr=1;
+  var W=1000, H=620;
+  var CN = [
+    {id:"pfc", label:"前额叶", x:235, y:230, hue:200, ly:24},
+    {id:"dmn", label:"默认模式网络", x:500, y:145, hue:215, ly:-22},
+    {id:"acc", label:"前扣带", x:420, y:212, hue:190, ly:-22},
+    {id:"striatum", label:"纹状体", x:465, y:265, hue:150, ly:24},
+    {id:"thalamus", label:"丘脑", x:545, y:300, hue:205, ly:-22},
+    {id:"insula", label:"岛叶", x:445, y:330, hue:160, ly:-22},
+    {id:"hypothalamus", label:"下丘脑", x:540, y:352, hue:25, ly:24},
+    {id:"amygdala", label:"杏仁核", x:408, y:392, hue:340, ly:24},
+    {id:"hippocampus", label:"海马体", x:475, y:385, hue:270, ly:44},
+    {id:"broca", label:"语言区", x:300, y:335, hue:48, ly:24},
+    {id:"brainstem", label:"脑干", x:590, y:545, hue:30, ly:22},
+    {id:"cerebellum", label:"小脑", x:738, y:468, hue:35, ly:44}
+  ];
+  var EDGES = [
+    ["thalamus","pfc"],["thalamus","amygdala"],["thalamus","insula"],["thalamus","dmn"],
+    ["pfc","acc"],["pfc","striatum"],["pfc","broca"],["pfc","dmn"],
+    ["acc","insula"],["acc","amygdala"],["acc","striatum"],
+    ["amygdala","hippocampus"],["amygdala","hypothalamus"],
+    ["hippocampus","dmn"],["hippocampus","hypothalamus"],
+    ["hypothalamus","brainstem"],["hypothalamus","insula"],
+    ["brainstem","cerebellum"],["insula","striatum"],["dmn","striatum"]
+  ];
+  var idx={}; CN.forEach(function(n,i){idx[n.id]=i;});
+  var particles=[];
+
+  // ---------- 密集神经网络（皮层连接） ----------
+  var MESH_D="M172 382 C118 312 120 206 192 146 C258 92 360 70 470 74 C600 80 715 124 786 208 C836 268 850 358 794 424 C750 476 672 490 602 464 C562 448 542 430 502 430 C462 430 432 450 402 465 C352 490 280 494 230 470 C202 454 182 420 172 382 Z M545 430 C540 480 548 520 562 570 L566 618 L612 618 L618 570 C630 520 634 480 628 430 Z";
+  var meshNodes=[], meshEdges=[], meshPulses=[];
+  var _meshCanvas=null, _meshCtx=null, _meshPath=null;
+
+  function inBrainShape(x,y){
+    if(!_meshCtx){
+      _meshCanvas=document.createElement('canvas');
+      _meshCanvas.width=W; _meshCanvas.height=H;
+      _meshCtx=_meshCanvas.getContext('2d');
+      _meshPath=new Path2D(MESH_D);
+    }
+    return _meshCtx.isPointInPath(_meshPath,x,y);
+  }
+
+  function buildMesh(){
+    meshNodes=[]; meshEdges=[]; meshPulses=[];
+    var tries=0;
+    while(meshNodes.length<190 && tries<40000){
+      tries++;
+      var x=120+Math.random()*740, y=45+Math.random()*520;
+      if(!inBrainShape(x,y)) continue;
+      var ok=true;
+      for(var q=0;q<meshNodes.length;q++){
+        var dx=meshNodes[q].x-x, dy=meshNodes[q].y-y;
+        if(dx*dx+dy*dy < 22*22){ ok=false; break; }
+      }
+      if(!ok) continue;
+      meshNodes.push({x:x,y:y,hue:195+Math.random()*40,ph:Math.random()*6.28,flash:0,br:[],adj:[]});
+    }
+    var seen={};
+    function addEdge(i,j,c){
+      if(i===j) return;
+      var a=Math.min(i,j), b=Math.max(i,j), key=a+'|'+b;
+      if(seen[key]) return; seen[key]=1;
+      meshEdges.push({a:a,b:b,c:(c||0)});
+    }
+    meshNodes.forEach(function(nd,i){
+      var ds=[];
+      for(var j=0;j<meshNodes.length;j++){
+        if(j===i) continue;
+        var ddx=meshNodes[j].x-nd.x, ddy=meshNodes[j].y-nd.y;
+        ds.push({j:j,d:ddx*ddx+ddy*ddy});
+      }
+      ds.sort(function(p,q){return p.d-q.d;});
+      var k=2+((Math.random()*2)|0);
+      for(var m=0;m<k && m<ds.length;m++){
+        if(ds[m].d < 95*95) addEdge(i,ds[m].j,(Math.random()-0.5)*14);
+      }
+      if(Math.random()<0.55){
+        var j2=(Math.random()*meshNodes.length)|0;
+        addEdge(i,j2,(Math.random()-0.5)*30);
+      }
+      var bn=(Math.random()<0.65)?(2+((Math.random()*2)|0)):0;
+      for(var b=0;b<bn;b++) nd.br.push({ang:Math.random()*6.28,len:6+Math.random()*11});
+    });
+    meshEdges.forEach(function(e,i){
+      meshNodes[e.a].adj.push(i);
+      meshNodes[e.b].adj.push(i);
+    });
+  }
+
+  function meshPoint(e,t){
+    var a=meshNodes[e.a], b=meshNodes[e.b];
+    var mx=(a.x+b.x)/2+(b.y-a.y)*e.c*0.01;
+    var my=(a.y+b.y)/2-(b.x-a.x)*e.c*0.01;
+    var u=1-t;
+    return {x:u*u*a.x+2*u*t*mx+t*t*b.x, y:u*u*a.y+2*u*t*my+t*t*b.y};
+  }
+
+  function fireMesh(ts){
+    if(!meshNodes.length) return;
+    var i=(Math.random()*meshNodes.length)|0;
+    var nd=meshNodes[i];
+    nd.flash=ts;
+    var adj=nd.adj||[];
+    if(!adj.length) return;
+    var n=1+((Math.random()*2)|0);
+    for(var k=0;k<n;k++){
+      var ei=adj[(Math.random()*adj.length)|0];
+      var e=meshEdges[ei];
+      var dir=(Math.random()<0.5);
+      meshPulses.push({e:ei,t:dir?0:1,dir:dir?1:-1,sp:0.3+Math.random()*0.55,hue:nd.hue});
+    }
+  }
+
+  function drawMesh(ctx,ts,dt){
+    for(var i=0;i<meshEdges.length;i++){
+      var e=meshEdges[i], a=meshNodes[e.a], b=meshNodes[e.b];
+      var fa=Math.max(0,1-(ts-(a.flash||-9999))/650);
+      var fb=Math.max(0,1-(ts-(b.flash||-9999))/650);
+      var act=Math.max(fa,fb);
+      var mx=(a.x+b.x)/2+(b.y-a.y)*e.c*0.01, my=(a.y+b.y)/2-(b.x-a.x)*e.c*0.01;
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.quadraticCurveTo(mx,my,b.x,b.y);
+      ctx.strokeStyle='rgba(110,175,255,'+(0.05+act*0.30)+')';
+      ctx.lineWidth=(0.7+act*1.2);
+      ctx.stroke();
+    }
+    for(var j=0;j<meshNodes.length;j++){
+      var n=meshNodes[j];
+      var f=Math.max(0,1-(ts-(n.flash||-9999))/650);
+      var rad=1.4+Math.sin(ts/900+n.ph)*0.25+f*2.2;
+      if(f>0.02){
+        var gr=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,rad*5);
+        gr.addColorStop(0,'hsla('+n.hue+',95%,72%,'+(0.5*f)+')');
+        gr.addColorStop(1,'hsla('+n.hue+',95%,60%,0)');
+        ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(n.x,n.y,rad*5,0,6.283); ctx.fill();
+      }
+      for(var b=0;b<n.br.length;b++){
+        var br=n.br[b];
+        var ex=n.x+Math.cos(br.ang)*br.len, ey=n.y+Math.sin(br.ang)*br.len;
+        ctx.beginPath(); ctx.moveTo(n.x,n.y);
+        ctx.quadraticCurveTo(n.x+Math.cos(br.ang+0.5)*br.len*0.6, n.y+Math.sin(br.ang+0.5)*br.len*0.6, ex, ey);
+        ctx.strokeStyle='rgba(120,185,255,'+(0.10+f*0.25)+')'; ctx.lineWidth=0.6; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(n.x,n.y,rad,0,6.283);
+      ctx.fillStyle='hsla('+n.hue+',85%,'+(62+f*30)+'%,'+(0.55+f*0.4)+')';
+      ctx.fill();
+    }
+    for(var k=meshPulses.length-1;k>=0;k--){
+      var p=meshPulses[k];
+      p.t += dt*p.sp*p.dir;
+      if(p.t>1||p.t<0){ meshPulses.splice(k,1); continue; }
+      var e2=meshEdges[p.e];
+      var pt=meshPoint(e2,p.t);
+      var pt2=meshPoint(e2,Math.max(0,Math.min(1,p.t-0.03*p.dir)));
+      ctx.beginPath(); ctx.moveTo(pt2.x,pt2.y); ctx.lineTo(pt.x,pt.y);
+      ctx.strokeStyle='hsla('+p.hue+',100%,80%,.32)'; ctx.lineWidth=1.3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(pt.x,pt.y,2.0,0,6.283);
+      ctx.fillStyle='hsla('+p.hue+',100%,88%,.9)'; ctx.fill();
+    }
+  }
+
+  function cerebrumPath(ctx){
+    ctx.beginPath();
+    ctx.moveTo(172,382);
+    ctx.bezierCurveTo(118,312,120,206,192,146);
+    ctx.bezierCurveTo(258,92,360,70,470,74);
+    ctx.bezierCurveTo(600,80,715,124,786,208);
+    ctx.bezierCurveTo(836,268,850,358,794,424);
+    ctx.bezierCurveTo(750,476,672,490,602,464);
+    ctx.bezierCurveTo(562,448,542,430,502,430);
+    ctx.bezierCurveTo(462,430,432,450,402,465);
+    ctx.bezierCurveTo(352,490,280,494,230,470);
+    ctx.bezierCurveTo(202,454,182,420,172,382);
+    ctx.closePath();
+  }
+
+  function drawAnatomy(ctx, ts){
+    // 脑干
+    ctx.beginPath();
+    ctx.moveTo(545,430);
+    ctx.bezierCurveTo(540,480,548,520,562,570);
+    ctx.lineTo(566,618); ctx.lineTo(612,618); ctx.lineTo(618,570);
+    ctx.bezierCurveTo(630,520,634,480,628,430);
+    ctx.closePath();
+    ctx.fillStyle='rgba(9,22,40,.95)'; ctx.fill();
+    ctx.strokeStyle='rgba(120,180,255,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+    // 脑桥
+    ctx.beginPath(); ctx.ellipse(592,505,36,27,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(12,28,50,.95)'; ctx.fill();
+    ctx.strokeStyle='rgba(120,180,255,.22)'; ctx.stroke();
+
+    // 小脑
+    ctx.save();
+    ctx.translate(738,468); ctx.rotate(-0.12);
+    ctx.beginPath(); ctx.ellipse(0,0,84,52,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(9,22,40,.95)'; ctx.fill();
+    ctx.strokeStyle='rgba(120,180,255,.30)'; ctx.lineWidth=1.6; ctx.stroke();
+    ctx.strokeStyle='rgba(120,180,255,.12)'; ctx.lineWidth=1.2;
+    for (var k=-40;k<=40;k+=13){
+      ctx.beginPath(); ctx.ellipse(0,k*0.75,80-k*0.4,16,0,0.08,Math.PI-0.08); ctx.stroke();
+    }
+    ctx.restore();
+
+    // 大脑
+    cerebrumPath(ctx);
+    var g=ctx.createRadialGradient(430,260,40,480,280,420);
+    g.addColorStop(0,'rgba(18,42,72,.98)'); g.addColorStop(0.7,'rgba(8,20,38,.98)'); g.addColorStop(1,'rgba(5,12,24,.99)');
+    ctx.fillStyle=g; ctx.fill();
+    ctx.strokeStyle='rgba(120,185,255,.40)'; ctx.lineWidth=2; ctx.stroke();
+
+    // 脑回（裁剪在脑轮廓里）
+    ctx.save();
+    cerebrumPath(ctx); ctx.clip();
+    for (var i=0;i<16;i++){
+      var y0=120+i*22;
+      ctx.beginPath();
+      var first=true;
+      for (var x=150;x<=860;x+=16){
+        var yy=y0+Math.sin(x*0.030+i*1.7)*9+Math.sin(x*0.011+i*0.9)*8;
+        if (first){ctx.moveTo(x,yy); first=false;} else ctx.lineTo(x,yy);
+      }
+      ctx.strokeStyle='rgba(130,185,255,'+(0.035+0.02*Math.abs(Math.sin(i*0.8)))+')';
+      ctx.lineWidth=1.6; ctx.stroke();
+    }
+    // 胼胝体
+    ctx.beginPath(); ctx.moveTo(330,290);
+    ctx.bezierCurveTo(360,205,560,178,668,248);
+    ctx.strokeStyle='rgba(200,230,255,.13)'; ctx.lineWidth=26; ctx.lineCap='round'; ctx.stroke();
+    // 扣带回
+    ctx.beginPath(); ctx.moveTo(315,232);
+    ctx.bezierCurveTo(390,100,610,100,705,210);
+    ctx.strokeStyle='rgba(120,180,255,.07)'; ctx.lineWidth=18; ctx.stroke();
+    // 脑室
+    ctx.beginPath(); ctx.moveTo(430,300); ctx.bezierCurveTo(470,280,500,300,520,330);
+    ctx.strokeStyle='rgba(170,210,255,.10)'; ctx.lineWidth=14; ctx.stroke();
+    ctx.restore();
+
+    // 内部结构底
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(545,300,46,30,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(24,40,70,.95)'; ctx.fill();
+    ctx.strokeStyle='rgba(120,180,255,.25)'; ctx.lineWidth=1.2; ctx.stroke();
+    // 海马弧
+    ctx.beginPath(); ctx.moveTo(408,400); ctx.bezierCurveTo(448,410,492,392,520,368);
+    ctx.strokeStyle='rgba(170,150,255,.18)'; ctx.lineWidth=22; ctx.lineCap='round'; ctx.stroke();
+    ctx.restore();
+
+    // 网络连线（在脑内）
+    ctx.save();
+    for (var i2=0;i2<EDGES.length;i2++){
+      var a=CN[idx[EDGES[i2][0]]], b=CN[idx[EDGES[i2][1]]];
+      var act=Math.min(levels[a.id]||20, levels[b.id]||20)/100;
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle='rgba(130,195,255,'+(0.06+act*0.16)+')';
+      ctx.lineWidth=1+act*1.2; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawEdges(ctx){
+    ctx.save();
+    for (var ie=0;ie<EDGES.length;ie++){
+      var ea=CN[idx[EDGES[ie][0]]], eb=CN[idx[EDGES[ie][1]]];
+      var eact=Math.min(levels[ea.id]||20, levels[eb.id]||20)/100;
+      ctx.beginPath(); ctx.moveTo(ea.x,ea.y); ctx.lineTo(eb.x,eb.y);
+      ctx.strokeStyle='rgba(130,195,255,'+(0.08+eact*0.20)+')';
+      ctx.lineWidth=1+eact*1.2; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawParticles(ctx, dt){
+    for (var k=particles.length-1;k>=0;k--){
+      var p=particles[k]; p.t+=dt*p.sp;
+      if (p.t>=1){ particles.splice(k,1); continue; }
+      var a=CN[idx[EDGES[p.e][0]]], b=CN[idx[EDGES[p.e][1]]];
+      var x=a.x+(b.x-a.x)*p.t, y=a.y+(b.y-a.y)*p.t;
+      var gr=ctx.createRadialGradient(x,y,0,x,y,p.sz*5);
+      gr.addColorStop(0,'rgba(200,245,255,'+p.a+')');
+      gr.addColorStop(0.45,'rgba(120,200,255,'+(p.a*0.5)+')');
+      gr.addColorStop(1,'rgba(120,200,255,0)');
+      ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(x,y,p.sz*5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(235,250,255,'+p.a+')'; ctx.beginPath(); ctx.arc(x,y,1.4,0,Math.PI*2); ctx.fill();
+    }
+  }
+  function spawn(){
+    var ei=(Math.random()*EDGES.length)|0;
+    var a=EDGES[ei][0], b=EDGES[ei][1];
+    var act=Math.min(levels[a]||20, levels[b]||20)/100;
+    if (Math.random() > 0.16+act*0.5) return;
+    if (particles.length>180) return;
+    particles.push({e:ei,t:0,sp:0.22+Math.random()*0.5+act*0.35,sz:1.3+Math.random()*1.5,a:0.45+Math.random()*0.5});
+  }
+
+  function drawNodes(ctx, ts){
+    var pulse=0.5+0.5*Math.sin(ts/700);
+    for (var j=0;j<CN.length;j++){
+      var n=CN[j]; var lv=levels[n.id]; if (lv===undefined) lv=25;
+      var hue=n.hue, rad=9+lv*0.085+pulse*1.5;
+      var grd=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,rad*2.8);
+      grd.addColorStop(0,'hsla('+hue+',95%,72%,'+(0.55+lv/230)+')');
+      grd.addColorStop(0.5,'hsla('+hue+',95%,60%,'+(0.20+lv/400)+')');
+      grd.addColorStop(1,'hsla('+hue+',95%,60%,0)');
+      ctx.fillStyle=grd; ctx.beginPath(); ctx.arc(n.x,n.y,rad*2.8,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(n.x,n.y,rad,0,Math.PI*2);
+      ctx.fillStyle='hsla('+hue+',45%,12%,.92)'; ctx.fill();
+      ctx.lineWidth=1.4+lv*0.022;
+      ctx.strokeStyle='hsla('+hue+',95%,72%,'+(0.45+lv/170)+')'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(n.x,n.y,rad+4,-Math.PI/2,-Math.PI/2+Math.PI*2*(lv/100));
+      ctx.lineWidth=2; ctx.strokeStyle='hsla('+hue+',95%,80%,.8)'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(n.x,n.y,2.8,0,Math.PI*2);
+      ctx.fillStyle='hsla('+hue+',100%,88%,.95)'; ctx.fill();
+      ctx.font='600 16px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign='center';
+      ctx.fillStyle='rgba(205,232,255,.93)';
+      ctx.shadowColor='rgba(0,0,0,.85)'; ctx.shadowBlur=6;
+      ctx.fillText(n.label, n.x, n.y + (n.ly||22));
+      ctx.shadowBlur=0;
+    }
+  }
+
+  function drawEEG(ts){
+    if (!ectx||!eegCanvas) return;
+    var r=eegCanvas.getBoundingClientRect();
+    if (!r.width) return;
+    var w=r.width, h=r.height;
+    ectx.setTransform(dpr,0,0,dpr,0,0);
+    ectx.clearRect(0,0,w,h);
+    var eeg=calcEEG(sstate);
+    var bands=[["δ",eeg.delta,"#8ea6ff"],["θ",eeg.theta,"#a78bff"],["α",eeg.alpha,"#7fd0ff"],["β",eeg.beta,"#7ef0b0"],["γ",eeg.gamma,"#ffc27a"]];
+    var step=h/bands.length;
+    bands.forEach(function(b,i){
+      var y0=step*(i+0.5);
+      ectx.beginPath();
+      for (var x=0;x<=w;x+=2){
+        var amp=(2+b[1]/100*10);
+        var ph=(ts/1000)*(1.5+i*0.7) + x*0.045;
+        var y=y0+Math.sin(ph)*amp + Math.sin(ph*2.3+i)*amp*0.35;
+        if (x===0) ectx.moveTo(x,y); else ectx.lineTo(x,y);
+      }
+      ectx.strokeStyle=b[2]+'cc'; ectx.lineWidth=1.3; ectx.stroke();
+      ectx.font='10px -apple-system,sans-serif'; ectx.fillStyle='#7f9ab3';
+      ectx.fillText(b[0], 4, y0-7);
+      ectx.fillStyle=b[2]; ectx.fillText(Math.round(b[1]), w-26, y0-7);
+    });
+  }
+
+  var histCanvas=null,histCtx=null,heatCanvas=null,heatCtx=null;
+  var activeTab='net';
+  var EMO_CN={joy:'喜',trust:'信任',fear:'惧',surprise:'惊',sadness:'哀',disgust:'厌',anger:'怒',anticipation:'期待',shame:'羞'};
+  var HIST_SERIES=[["dopamine","#7fd0ff"],["serotonin","#7ef0b0"],["oxytocin","#ff8fbb"],["cortisol","#ffc27a"]];
+  function summarize(s){
+    if(!s) return '';
+    var emo=s.emo||{}, c=s.chem||{}, d=s.drive||{};
+    var bits=[];
+    if(s.asleep) bits.push('正在睡');
+    if((d.sleepiness||0)>=60) bits.push('很困');
+    if((d.fatigue||0)>=60) bits.push('脑子累');
+    var top='', topv=0;
+    for(var k in emo){ var v=Number(emo[k]||0); if(v>topv){ topv=v; top=k; } }
+    if(topv>=30) bits.push('偏'+({joy:'开心',trust:'依赖',fear:'怕',surprise:'惊讶',sadness:'低落',disgust:'嫌弃',anger:'生气',anticipation:'期待',shame:'害羞'}[top]||top));
+    if((c.dopamine||0)>=65) bits.push('兴致高');
+    if((c.cortisol||0)>=50) bits.push('有压力');
+    if((d.social||0)>=65) bits.push('有点孤单');
+    return '今日：'+(bits.join('，')||'平稳')+'。';
+  }
+  function drawHist(s){
+    if(!histCtx||!histCanvas) return;
+    var r=histCanvas.getBoundingClientRect(); if(!r.width) return;
+    var dd=Math.min(window.devicePixelRatio||1,2);
+    histCanvas.width=Math.round(r.width*dd); histCanvas.height=Math.round(r.height*dd);
+    var w=r.width, h=r.height; histCtx.setTransform(dd,0,0,dd,0,0);
+    histCtx.clearRect(0,0,w,h);
+    var hist=(s&&s.hist)||[];
+    histCtx.font='10px sans-serif';
+    if(hist.length<2){ histCtx.fillStyle='#7391ad'; histCtx.fillText('数据积累中…', 8, 18); return; }
+    var now=Date.now()/1000, t0=now-24*3600;
+    var pts=hist.filter(function(x){return x.ts>=t0;});
+    if(pts.length<2){ pts=hist.slice(-30); t0=pts[0].ts; }
+    var t1=Math.max(now, pts[pts.length-1].ts);
+    var padL=26, padR=8, padT=10, padB=10;
+    var pw=w-padL-padR, ph=h-padT-padB;
+    histCtx.strokeStyle='rgba(127,145,173,.16)'; histCtx.lineWidth=1;
+    for(var g=0; g<=4; g++){
+      var gy=padT+ph*g/4;
+      histCtx.beginPath(); histCtx.moveTo(padL,gy); histCtx.lineTo(padL+pw,gy); histCtx.stroke();
+      histCtx.fillStyle='#6e8ca6'; histCtx.fillText(String(100-g*25), 2, gy+3);
+    }
+    HIST_SERIES.forEach(function(se){
+      histCtx.beginPath(); var first=true;
+      pts.forEach(function(p){
+        var v=(p.chem&&p.chem[se[0]])||0;
+        var x=padL+pw*Math.max(0,Math.min(1,(p.ts-t0)/((t1-t0)||1)));
+        var y=padT+ph*(1-v/100);
+        if(first){ histCtx.moveTo(x,y); first=false; } else histCtx.lineTo(x,y);
+      });
+      histCtx.strokeStyle=se[1]; histCtx.lineWidth=1.4; histCtx.stroke();
+    });
+    HIST_SERIES.forEach(function(se,i){ histCtx.fillStyle=se[1]; histCtx.fillText(se[0], padL+6+i*74, 9); });
+  }
+  function drawHeat(s){
+    if(!heatCtx||!heatCanvas) return;
+    var r=heatCanvas.getBoundingClientRect(); if(!r.width) return;
+    var dd=Math.min(window.devicePixelRatio||1,2);
+    heatCanvas.width=Math.round(r.width*dd); heatCanvas.height=Math.round(r.height*dd);
+    var w=r.width, h=r.height; heatCtx.setTransform(dd,0,0,dd,0,0);
+    heatCtx.clearRect(0,0,w,h);
+    heatCtx.font='9px sans-serif';
+    var hist=(s&&s.hist)||[];
+    if(hist.length<2){ heatCtx.fillStyle='#7391ad'; heatCtx.fillText('数据积累中…', 8, 18); return; }
+    var now=Date.now()/1000, t0=now-24*3600;
+    var pts=hist.filter(function(x){return x.ts>=t0;});
+    var order=["joy","trust","fear","surprise","sadness","disgust","anger","anticipation","shame"];
+    var hue={joy:48,trust:120,fear:275,surprise:190,sadness:210,disgust:30,anger:0,anticipation:28,shame:320};
+    var labelW=30, padT=4, cols=48, cw=(w-labelW)/cols, rowH=(h-padT-2)/order.length;
+    for(var r2=0;r2<order.length;r2++){
+      var emo=order[r2];
+      heatCtx.fillStyle='#7391ad';
+      heatCtx.fillText(EMO_CN[emo]||emo, 2, padT+rowH*r2+rowH/2+3);
+      for(var c=0;c<cols;c++){
+        var lo=t0+24*3600*c/cols, hi=t0+24*3600*(c+1)/cols, mx=0;
+        pts.forEach(function(p){ if(p.ts>=lo&&p.ts<hi){ var v=((p.emo&&p.emo[emo])||0); if(v>mx) mx=v; } });
+        if(mx>0.5){
+          heatCtx.fillStyle='hsla('+hue[emo]+',85%,60%,'+(0.12+Math.min(0.85,mx/100)*0.85)+')';
+          heatCtx.fillRect(labelW+c*cw+1, padT+rowH*r2+1, Math.max(1,cw-2), rowH-2);
+        }
+      }
+    }
+  }
+  function resize(){
+    if (netCanvas){ var r=netCanvas.getBoundingClientRect(); if (r.width){ dpr=Math.min(window.devicePixelRatio||1,2); netCanvas.width=Math.round(r.width*dpr); netCanvas.height=Math.round(r.width*H/W*dpr);} }
+    if (eegCanvas){ var r2=eegCanvas.getBoundingClientRect(); if (r2.width){ eegCanvas.width=Math.round(r2.width*dpr); eegCanvas.height=Math.round(r2.height*dpr);} }
+    drawHist(sstate); drawHeat(sstate);
+  }
+
+  var lastT=0;
+  function loop(ts){
+    var dt=Math.min((ts-lastT)/1000||0.016,0.05); lastT=ts;
+    if (activeTab==='net' && nctx&&netCanvas){
+      nctx.setTransform(dpr,0,0,dpr,0,0);
+      var cw=netCanvas.width/dpr, ch=netCanvas.height/dpr;
+      nctx.clearRect(0,0,cw,ch);
+      var bg=nctx.createRadialGradient(cw*0.5,ch*0.45,20,cw*0.5,ch*0.45,cw*0.68);
+      bg.addColorStop(0,'rgba(30,70,130,.22)'); bg.addColorStop(0.6,'rgba(10,24,46,.06)'); bg.addColorStop(1,'rgba(0,0,0,0)');
+      nctx.fillStyle=bg; nctx.fillRect(0,0,cw,ch);
+      nctx.save(); nctx.scale(cw/W,ch/H);
+      drawMesh(nctx,ts,dt);
+      drawEdges(nctx);
+      drawParticles(nctx,dt);
+      drawNodes(nctx,ts);
+      nctx.restore();
+    }
+    drawEEG(ts);
+    if (Math.random()<0.7) spawn();
+    if (Math.random()<0.06) fireMesh(ts);
+    requestAnimationFrame(loop);
+  }
+
+  function legend(){
+    var items=[['认知/注意','#5eb6ff'],['情绪','#ff6f9f'],['记忆','#a78bff'],['驱力','#ffb264'],['奖赏/内感受','#6ee7b7'],['语言','#ffd166']];
+    document.getElementById('legend').innerHTML=items.map(function(it){return '<span><i style="background:'+it[1]+';box-shadow:0 0 6px '+it[1]+'"></i>'+it[0]+'</span>';}).join('');
+  }
+
+  function switchTab(name){
+    activeTab=name;
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(b){
+      b.classList.toggle('active', b.getAttribute('data-tab')===name);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.pane'), function(p){
+      p.classList.toggle('show', p.id==='pane-'+name);
+    });
+    setTimeout(function(){
+      resize();
+      if (activeTab==='history'){ drawHist(sstate); drawHeat(sstate); }
+    }, 30);
+  }
+
+  async function load(){
+    var s=await apiGet("state");
+    sstate=s;
+    if (s){
+      levels=calcLevels(s);
+      document.getElementById('who').textContent=s.sid?('会话 '+s.sid):'';
+      rows(document.getElementById('chem'),CHEM,s.chem);
+      rows(document.getElementById('emo'),EMO,s.emo);
+      rows(document.getElementById('drive'),DRV,s.drive);
+      var now=Date.now()/1000;
+      var bits=[]; bits.push(s.asleep?'睡着':'醒着');
+      if (s.woke_ts&&now-s.woke_ts<600) bits.push('刚醒');
+      document.getElementById('stateTxt').textContent=bits.join(' · ');
+      var th=(s.thought&&now-(s.thought_ts||0)<3600)?('念头：'+s.thought):'';
+      document.getElementById('thoughtTxt').textContent=th;
+      document.getElementById('thought').innerHTML=th?'<span class="tag">念头</span>'+s.thought:'';
+      document.getElementById('focus').innerHTML=(s.focus&&now-(s.focus_ts||0)<1800)?('<span class="tag">注意</span>'+s.focus):'';
+      var ab=document.getElementById('autoBtn'); if(ab) ab.textContent='自动决策：'+(s.auto===false?'关':'开');
+      var al=s.auto_log||[];
+      document.getElementById('autoTxt').innerHTML=al.length?('<span class="tag">自动</span>'+String(al[al.length-1].why||'').replace(/</g,'&lt;')):'';
+      document.getElementById('mem').innerHTML=(s.memory||[]).slice(0,4).map(function(m){return '<div class="mem">'+String(m.text||'').replace(/</g,'&lt;')+'</div>';}).join('');
+      rows(document.getElementById('traits'), TRAIT, s.traits);
+      rows(document.getElementById('rel'), REL, s.rel);
+      rows(document.getElementById('impctl'), IC, s);
+      document.getElementById('trig').innerHTML=Object.keys(s.triggers||{}).map(function(w){
+        var r=s.triggers[w]||{};
+        var kk={anger:'雷点',joy:'开心',fear:'怕',sadness:'难过',trust:'信任'}[r.kind]||'触发';
+        return '<div class="mem">'+String(w).replace(/</g,'&lt;')+' <span class="tag">'+kk+'</span>×'+Number(r.strength||1).toFixed(1)+'</div>';
+      }).join('')||'<div class="note">还没有</div>';
+      document.getElementById('autolog').innerHTML=(s.auto_log||[]).slice(-10).reverse().map(function(m){
+        var t=new Date((m.ts||0)*1000).toLocaleTimeString();
+        return '<div class="mem">'+t+' · '+String(m.why||'').replace(/</g,'&lt;')+'</div>';
+      }).join('')||'<div class="note">还没有</div>';
+      document.getElementById('dreamlog').innerHTML=(s.dream_log||[]).slice(-10).reverse().map(function(m){
+        var t=new Date((m.ts||0)*1000).toLocaleString();
+        return '<div class="mem">'+t+'<br>'+String(m.text||'').replace(/</g,'&lt;')+'</div>';
+      }).join('')||'<div class="note">还没有</div>';
+      document.getElementById('innerlog').innerHTML=(s.inner_log||[]).slice(-10).reverse().map(function(m){
+        return '<div class="mem">'+String(m.text||'').replace(/</g,'&lt;')+'</div>';
+      }).join('')||'<div class="note">还没有</div>';
+      var cop=(s.coping&&now-(s.coping_ts||0)<1800)?('<span class="tag">调节</span>'+String(s.coping).replace(/</g,'&lt;')):'';
+      document.getElementById('coping').innerHTML=cop;
+      document.getElementById('ltm').innerHTML=(s.memory||[]).slice(0,10).map(function(m){
+        var tag=m.emo?('<span class="tag">'+(EMO_CN[m.emo]||m.emo)+'</span>'):'';
+        var vague=m.vague?'（模糊）':'';
+        return '<div class="mem">'+tag+String(m.text||'').replace(/</g,'&lt;')+vague+'</div>';
+      }).join('') || '<div class="note">还没有</div>';
+      document.getElementById('summary').textContent=summarize(s);
+      drawHist(s); drawHeat(s);
+      var pv=await apiGet("preview");
+      if (pv&&pv.text) document.getElementById('preview').textContent=pv.text;
+    } else {
+      document.getElementById('stateTxt').textContent='还没数据';
+    }
+    document.getElementById('clock').textContent=new Date().toLocaleTimeString();
+  }
+
+  async function act(a){
+    await apiPost("action", {action:a});
+    await load();
+  }
+  async function resetAll(){
+    await apiPost("reset", {});
+    await load();
+  }
+
+  function init(){
+    netCanvas=document.getElementById('net'); nctx=netCanvas.getContext('2d');
+    eegCanvas=document.getElementById('eeg'); ectx=eegCanvas.getContext('2d');
+    histCanvas=document.getElementById('hist'); histCtx=histCanvas.getContext('2d');
+    heatCanvas=document.getElementById('heat'); heatCtx=heatCanvas.getContext('2d');
+    legend();
+    buildMesh();
+    resize();
+    window.addEventListener('resize', resize);
+    if (window.ResizeObserver){ new ResizeObserver(resize).observe(netCanvas.parentElement); }
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(b){
+      b.onclick=function(){ switchTab(b.getAttribute('data-tab')); };
+    });
+        document.getElementById('refresh').onclick=load;
+    document.getElementById('reset').onclick=resetAll;
+    Array.prototype.forEach.call(document.querySelectorAll('.controls button'), function(btn){
+      btn.onclick=function(){ act(btn.getAttribute('data-act')); };
+    });
+    load();
+    setInterval(load, 5000);
+    requestAnimationFrame(loop);
+  }
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

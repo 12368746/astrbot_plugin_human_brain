@@ -1,0 +1,50 @@
+{
+  "enabled": {
+    "type": "bool",
+    "description": "启用人脑",
+    "default": true,
+    "hint": "总开关；关闭后不注入、不自动演化、不更新面板状态。"
+  },
+  "enable_private": {
+    "type": "bool",
+    "description": "私聊生效",
+    "default": true,
+    "hint": "是否在私聊里注入并更新脑状态。"
+  },
+  "enable_group": {
+    "type": "bool",
+    "description": "群聊生效",
+    "default": false,
+    "hint": "开启后每个群共用一份脑状态（按群，不按成员）；关系好坏按发言人分别记录。"
+  },
+  "allowed_users": {
+    "type": "string",
+    "description": "仅对这些用户生效",
+    "default": "",
+    "hint": "填写发送者 ID（QQ 号等），多个用逗号分隔；留空表示所有用户。"
+  },
+  "require_persona_marker": {
+    "type": "bool",
+    "description": "需要人格卡里包含指定标记",
+    "default": false,
+    "hint": "开启后，只有当系统提示含有下面的标记时才注入，适合只想对某一套人格生效。"
+  },
+  "persona_marker": {
+    "type": "string",
+    "description": "人格卡标记文字",
+    "default": "以下只在一对一私聊时生效",
+    "hint": "require_persona_marker 开启时使用；请与原人格卡中的文字完全一致。"
+  },
+  "auto_decision": {
+    "type": "bool",
+    "description": "启用自主决策",
+    "default": true,
+    "hint": "根据饥渴困累压力自己睡觉、吃饭、喝水、放松、找点事做。"
+  },
+  "default_umo": {
+    "type": "string",
+    "description": "面板默认会话 ID",
+    "default": "",
+    "hint": "网页面板默认显示的会话/群 ID；留空自动选最近活跃的。"
+  }
+}
