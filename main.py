@@ -63,6 +63,29 @@ THOUGHTS = {
 }
 
 
+# “牛”和“垃圾”也可作名词，只在独立感叹或常见评价句式中计入。
+_EVAL_START = r"(?:(?<!\w)|[你真好很挺太超最够更]|这么|那么|有点|你个|你是|是个|真是|真的|你这(?:个)?)"
+_EVAL_END = r"(?=$|\W|[了呀啊哇吧嘛哦呢啦诶]|得很)"
+_PRAISE = re.compile(
+    r"可爱|好看|漂亮|真棒|厉害|聪明|乖|喜欢你|爱你|想你|宝贝|宝宝|牛[逼批掰]|"
+    + _EVAL_START + "牛" + _EVAL_END
+)
+_INSULT = re.compile(
+    r"笨|蠢|滚|闭嘴|废物|烦|讨厌|傻|别闹|无聊|垃圾玩意|垃圾东西|"
+    + _EVAL_START + "垃圾" + _EVAL_END
+)
+_NEGATION = re.compile(r"(?:不|没有|没|并非)(?:是个?|算太?|太|很|那么|这么|怎么|再)?$")
+
+
+def _has_evaluation(text: str, pattern: re.Pattern) -> bool:
+    # 否定只作用于紧跟的评价，后面的独立评价仍可生效。
+    for match in pattern.finditer(text):
+        start = match.start()
+        if not _NEGATION.search(text, max(0, start - 4), start):
+            return True
+    return False
+
+
 def _clamp(v):
     return max(0.0, min(100.0, float(v)))
 
@@ -695,13 +718,13 @@ class HumanBrain(Star):
         N = float(tr.get("neuroticism", 55)) / 100.0
         A = float(tr.get("agreeableness", 60)) / 100.0
 
-        if re.search(r"(可爱|好看|漂亮|真棒|厉害|聪明|乖|喜欢你|爱你|想你|牛|好厉害|宝贝|宝宝|乖)", t):
+        if _has_evaluation(t, _PRAISE):
             pos = True
             bump(chem={"dopamine": 8, "oxytocin": 6}, emo={"joy": 9, "trust": 3},
                  factor=hab("praise") * (1.15 - 0.4 * N))
             rel["bond"] = _clamp(rel.get("bond", 50) + 2)
             rel["respect"] = _clamp(rel.get("respect", 50) + 1)
-        if re.search(r"(笨|蠢|滚|闭嘴|废物|烦|讨厌|傻|别闹|无聊|垃圾)", t):
+        if _has_evaluation(t, _INSULT):
             neg = True
             bump(chem={"cortisol": 10, "noradrenaline": 5, "dopamine": -4},
                  emo={"anger": 12, "sadness": 4, "disgust": 3},
