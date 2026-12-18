@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>鱼脑 · 神经界面</title>
+<style>
+:root{--bg:#020812;--panel:rgba(4,18,36,.78);--line:rgba(64,160,220,.36);--line2:rgba(64,160,220,.14);--cyan:#62e4ff;--cyan2:#b4f1ff;--dim:#6f9ab4;--orange:#ff8a34;--pink:#ff5c9a;--red:#ff3b30;--yellow:#ffd166;--violet:#9d8bff;--green:#64f0c1}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#020812;color:#c6ecff;font:12px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{background:
+radial-gradient(1200px 620px at 50% -10%, rgba(20,80,140,.30), transparent 60%),
+linear-gradient(rgba(90,170,220,.045) 1px, transparent 1px),
+linear-gradient(90deg, rgba(90,170,220,.045) 1px, transparent 1px),
+#020812;
+background-size:auto, 46px 46px, 46px 46px, auto;}
+body::before{content:"";position:fixed;inset:0;background:repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 4px);pointer-events:none;z-index:99}
+.frame{max-width:1500px;margin:0 auto;padding:10px 12px 14px;position:relative}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px;flex-wrap:wrap}
+.brand .gov{font-size:9px;letter-spacing:2px;color:#77a5bf}
+.brand .gov i{font-style:normal;color:#466b82;margin-left:8px}
+.brand .title{font-size:22px;letter-spacing:4px;color:var(--cyan);font-weight:800;text-shadow:0 0 16px rgba(82,220,255,.55)}
+.brand .title span{font-size:9px;letter-spacing:2px;color:#7fb8d1;font-weight:400;margin-left:8px}
+.status{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.chip{font-size:10px;color:#9fe9ff;border:1px solid var(--line);padding:2px 8px;letter-spacing:1px}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);margin-right:5px}
+.vital{font-size:11px;color:#84b4cd}.vital b{font-size:21px;color:var(--yellow);font-family:ui-monospace,Menlo,Consolas,monospace}
+.vital small{font-size:9px;color:#5a829a;margin-left:2px}
+.clock{font-size:11px;color:#84b4cd;font-family:ui-monospace,Menlo,Consolas,monospace}
+.btn{background:rgba(20,70,110,.22);border:1px solid var(--line);color:#b9ecff;padding:4px 10px;font-size:11px;letter-spacing:1px;cursor:pointer;font-family:inherit}
+.btn:hover{background:rgba(40,120,180,.4);color:#fff;border-color:var(--cyan)}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-areas:"core affect" "core side" "compute compute";gap:10px}
+.panel{position:relative;border:1px solid var(--line);background:linear-gradient(180deg, rgba(6,22,44,.86), rgba(2,12,24,.9));padding:9px 11px;min-width:0;box-shadow:0 0 26px rgba(0,120,200,.08) inset}
+.panel::before,.panel::after{content:"";position:absolute;width:12px;height:12px;pointer-events:none}
+.panel::before{left:-1px;top:-1px;border-left:2px solid var(--cyan);border-top:2px solid var(--cyan)}
+.panel::after{right:-1px;bottom:-1px;border-right:2px solid var(--cyan);border-bottom:2px solid var(--cyan)}
+.phead{display:flex;align-items:center;gap:7px;font-size:11px;padding-bottom:5px;margin-bottom:6px;border-bottom:1px solid var(--line2);min-width:0}
+.phead .bar{width:3px;height:12px;background:var(--orange);box-shadow:0 0 8px var(--orange);flex:none}
+.phead .cn{color:#aeeaff;letter-spacing:2px;font-weight:600;white-space:nowrap}
+.phead .en{font-size:9px;color:#5c86a1;letter-spacing:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phead .tag{margin-left:auto;color:var(--orange);border:1px solid rgba(255,138,52,.5);padding:0 5px;font-size:9px;letter-spacing:1px;white-space:nowrap}
+.core{grid-area:core;display:flex;flex-direction:column;min-height:390px}
+.core-body{flex:1;display:grid;grid-template-columns:minmax(112px,1fr) minmax(190px,1.25fr) minmax(112px,1fr);gap:6px;align-items:center}
+.chem-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.stat{display:flex;gap:7px;align-items:flex-start;padding-bottom:5px;border-bottom:1px solid rgba(70,140,190,.14);min-width:0}
+.sdot{width:8px;height:8px;margin-top:3px;border-radius:50%;box-shadow:0 0 8px currentColor;flex:none;background:currentColor}
+.sinfo{min-width:0;flex:1}
+.sl{font-size:10px;color:#7aaac5;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl i{font-style:normal;font-size:8px;color:#456c85;margin-left:4px}
+.sv{font-size:21px;line-height:1.1;font-weight:700;color:#d5f7ff;font-family:ui-monospace,Menlo,Consolas,monospace}
+.sb{font-size:8px;color:#5c86a1;letter-spacing:.5px}
+.core-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.ring-wrap{position:relative;width:min(100%,280px);aspect-ratio:1/1}
+.core-svg{width:100%;height:100%;display:block;overflow:visible}
+.core-svg .rg{transform-box:view-box;transform-origin:150px 150px;animation:spin 18s linear infinite;filter:drop-shadow(0 0 4px currentColor)}
+.core-svg .rg2{animation-duration:12s;animation-direction:reverse}
+.core-svg .rg3{animation-duration:9s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.core-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.cv{font-size:30px;font-weight:800;color:var(--cyan);text-shadow:0 0 18px rgba(90,220,255,.7);font-family:ui-monospace,Menlo,Consolas,monospace}
+.cl{font-size:10px;color:#9fd6ee;margin-top:2px}
+.cs{font-size:7px;color:#547d96;letter-spacing:1.5px;margin-top:5px}
+.core-foot{font-size:9px;color:#5f8ca6;margin-top:2px;letter-spacing:1px}
+.core-foot i{font-style:normal;color:#3f6379;margin:0 5px}
+.affect{grid-area:affect;position:relative;overflow:hidden;min-height:235px}
+.affect-body{position:relative;height:148px;overflow:hidden}
+.affect-main{position:relative;z-index:2;padding:6px 0 0 4px}
+.aw{font-size:50px;line-height:1.05;font-weight:800;color:#e2f7ff;text-shadow:0 0 24px rgba(120,220,255,.45);letter-spacing:.06em}
+.as{font-size:22px;color:var(--pink);font-weight:800;margin-top:4px;text-shadow:0 0 14px rgba(255,90,154,.5);font-family:ui-monospace,Menlo,Consolas,monospace}
+.as small{font-size:10px;margin-left:2px}
+.radar{position:absolute;right:-72px;top:54%;width:280px;height:280px;transform:translateY(-50%);opacity:.55;pointer-events:none}
+.radar i{position:absolute;inset:0;border:1px solid rgba(255,90,154,.30);border-radius:50%}
+.radar i:nth-child(2){inset:17%}
+.radar i:nth-child(3){inset:34%}
+.radar i:nth-child(4){inset:46%;border-color:rgba(255,90,154,.6);box-shadow:0 0 14px rgba(255,90,154,.35)}
+.radar::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle, rgba(255,90,154,.20), transparent 62%)}
+.affect-list{display:flex;flex-direction:column;gap:4px;margin-top:2px;position:relative;z-index:2}
+.arow{display:flex;align-items:center;gap:6px;font-size:9px;color:#7fa6c0}
+.arow .an{width:38px;white-space:nowrap}
+.arow .ab{flex:1;height:3px;background:rgba(255,255,255,.06)}
+.arow .ab i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--pink))}
+.arow .av{width:24px;text-align:right;color:#9bc9e0;font-family:ui-monospace,Menlo,Consolas,monospace}
+.side{grid-area:side;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0}
+.drives{min-height:0}
+.drv-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 8px}
+.drv{border-bottom:1px solid var(--line2);padding-bottom:3px;min-width:0}
+.dl{display:flex;justify-content:space-between;font-size:9px;color:#77a2bd}
+.dl b{color:#d0f3ff;font-size:14px;font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace}
+.dbar{height:2px;background:rgba(80,150,190,.18);margin-top:2px}
+.dbar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--orange))}
+.sub{min-height:0}
+.sub-row{display:flex;gap:6px;border-bottom:1px solid var(--line2);padding:4px 0;font-size:10px;line-height:1.45}
+.sub-row span{color:#6e97b2;flex:0 0 28px}
+.sub-row b{color:#bfeaff;font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.compute{grid-area:compute}
+.compute-body{display:flex;gap:14px;align-items:center}
+.moss-wrap{display:flex;flex-direction:column;align-items:center;width:150px;flex:0 0 150px}
+.moss-eye{position:relative;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle, #ff382c 0, #a8140e 25%, #2a0403 58%, transparent 74%);box-shadow:0 0 42px rgba(255,60,40,.55), inset 0 0 20px rgba(255,120,60,.55);overflow:hidden}
+.moss-eye i{position:absolute;inset:8px;border:1px solid rgba(255,120,90,.5);border-radius:50%}
+.moss-eye i:nth-child(2){inset:20px;border-style:dashed;animation:spin 20s linear infinite}
+.moss-eye i:nth-child(3){inset:32px;border-color:rgba(255,150,120,.45)}
+.moss-eye i:nth-child(4){inset:7px;border-style:dotted;border-color:rgba(255,90,60,.35);animation:spin 30s linear infinite reverse}
+.moss-eye b{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#100201;box-shadow:0 0 18px #ff3b30,0 0 40px rgba(255,59,48,.7);}
+.moss-txt{font-size:11px;color:#ff9d7a;letter-spacing:2px;margin-top:4px;text-align:center}
+.moss-txt span{font-size:9px;color:#b35c4f}
+.moss-txt b{display:block;font-size:21px;color:#ffd1c2;font-family:ui-monospace,Menlo,Consolas,monospace}
+.region-grid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.reg{border:1px solid var(--line2);padding:5px 7px;background:rgba(6,30,54,.35);min-width:0}
+.rl{font-size:9px;color:#7ea9c2;letter-spacing:1px;display:flex;justify-content:space-between;gap:4px}
+.rl b{color:#d6f5ff;font-family:ui-monospace,Menlo,Consolas,monospace}
+.rbar{height:3px;background:rgba(80,150,190,.16);margin-top:5px}
+.rbar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--orange))}
+.bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding-top:6px;border-top:1px solid var(--line);flex-wrap:wrap}
+.ticker{flex:1;min-width:200px;font-size:10px;color:#7fa8c3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btns{display:flex;gap:5px;flex-wrap:wrap}
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr;grid-template-areas:"core" "affect" "side" "compute"}
+  .core-body{grid-template-columns:1fr 1fr}
+  .core-mid{grid-column:1/-1;order:-1}
+  .compute-body{flex-wrap:wrap}
+  .region-grid{width:100%}
+}
+@media (max-width:560px){
+  .brand .title{font-size:18px}
+  .core-body{grid-template-columns:1fr}
+  .core-mid{order:-1}
+  .side{grid-template-columns:1fr}
+  .drv-grid{grid-template-columns:1fr 1fr}
+  .region-grid{grid-template-columns:1fr 1fr}
+  .aw{font-size:42px}
+  .moss-wrap{width:100%;flex:0 0 100%}
+}
+</style>
+</head>
+<body>
+<div class="frame">
+  <header class="topbar">
+    <div class="brand">
+      <div class="gov">联合地球政府 · 火种计划 <i>UEG // PROJECT EMBER</i></div>
+      <div class="title">鱼脑 <span>NEURAL INTERFACE // MOSS-CLASS</span></div>
+    </div>
+    <div class="status">
+      <span class="chip"><i class="dot"></i><span id="statusTxt">在线</span></span>
+      <span class="vital">生命力 <b id="vit">--</b><small>/100</small></span>
+      <span class="clock" id="clock">--:--:--</span>
+      <button class="btn" id="refresh">刷新</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="panel core">
+      <div class="phead"><b class="bar"></b><span class="cn">神经核心</span><span class="en">NEURAL CORE // NEUROCHEMISTRY · 7 CHANNELS</span><span class="tag">ONLINE</span></div>
+      <div class="core-body">
+        <div class="chem-col" id="chemLeft"></div>
+        <div class="core-mid">
+          <div class="ring-wrap">
+            <svg class="core-svg" viewBox="0 0 300 300" aria-hidden="true">
+              <circle cx="150" cy="150" r="128" fill="none" stroke="rgba(70,150,200,.22)" stroke-width="1"/>
+              <circle cx="150" cy="150" r="121" fill="none" stroke="rgba(70,150,200,.18)" stroke-width="1" stroke-dasharray="3 6"/>
+              <circle cx="150" cy="150" r="112" fill="none" stroke="rgba(100,230,255,.55)" stroke-width="4" stroke-dasharray="46 258" stroke-linecap="round" class="rg"/>
+              <circle cx="150" cy="150" r="112" fill="none" stroke="rgba(255,138,52,.7)" stroke-width="3" stroke-dasharray="20 284" stroke-linecap="round" class="rg rg2"/>
+              <circle cx="150" cy="150" r="112" fill="none" stroke="rgba(255,92,154,.7)" stroke-width="3" stroke-dasharray="14 290" stroke-linecap="round" class="rg rg3"/>
+              <circle cx="150" cy="150" r="104" fill="none" stroke="rgba(100,220,255,.18)" stroke-width="1"/>
+              <circle cx="150" cy="150" r="95" fill="none" stroke="rgba(100,220,255,.25)" stroke-width="1" stroke-dasharray="2 9"/>
+            </svg>
+            <div class="core-center">
+              <div class="cv" id="coreVal">+0.00</div>
+              <div class="cl" id="coreLabel">—</div>
+              <div class="cs">EMOTION COHERENCE</div>
+            </div>
+          </div>
+          <div class="core-foot"><span id="coreSub">7 通道</span><i>·</i><span>神经整合</span><i>·</i><span id="coreStage">醒着</span></div>
+        </div>
+        <div class="chem-col" id="chemRight"></div>
+      </div>
+    </section>
+
+    <section class="panel affect">
+      <div class="phead"><b class="bar"></b><span class="cn">情绪场</span><span class="en">AFFECT FIELD</span><span class="tag">DOMINANT</span></div>
+      <div class="affect-body">
+        <div class="affect-main">
+          <div class="aw" id="affectWord">平静</div>
+          <div class="as"><span id="affectScore">0.0</span><small>%</small></div>
+        </div>
+        <div class="radar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="affect-list" id="affectList"></div>
+    </section>
+
+    <div class="side">
+      <section class="panel drives">
+        <div class="phead"><b class="bar"></b><span class="cn">驱力</span><span class="en">DRIVES</span></div>
+        <div class="drv-grid" id="drivesList"></div>
+      </section>
+      <section class="panel sub">
+        <div class="phead"><b class="bar"></b><span class="cn">潜意识</span><span class="en">SUBCONSCIOUS</span></div>
+        <div class="sub-row"><span>念头</span><b id="subThought">—</b></div>
+        <div class="sub-row"><span>梦</span><b id="subDream">—</b></div>
+        <div class="sub-row"><span>内心</span><b id="subInner">—</b></div>
+      </section>
+    </div>
+
+    <section class="panel compute">
+      <div class="phead"><b class="bar"></b><span class="cn">脑区网络</span><span class="en">CORTICAL NETWORK // CONTROL CORE</span><span class="tag">MOSS</span></div>
+      <div class="compute-body">
+        <div class="moss-wrap">
+          <div class="moss-eye"><i></i><i></i><i></i><i></i><b></b></div>
+          <div class="moss-txt">MOSS <span>// 抑制</span><b id="mossVal">--</b></div>
+        </div>
+        <div class="region-grid" id="regions"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <div class="ticker" id="ticker">—</div>
+    <div class="btns">
+      <button class="btn" data-act="sleep">睡</button>
+      <button class="btn" data-act="wake">醒</button>
+      <button class="btn" data-act="feed">喂</button>
+      <button class="btn" data-act="hug">抱</button>
+      <button class="btn" data-act="relax">放松</button>
+      <button class="btn" id="autoBtn" data-act="auto_toggle">自动：开</button>
+    </div>
+  </footer>
+</div>
+<script>
+(function(){
+  "use strict";
+  var bridge = window.AstrBotPluginView || window.AstrBotPluginPage || null;
+  function waitBridge(timeout){
+    return new Promise(function(resolve){
+      var b = window.AstrBotPluginView || window.AstrBotPluginPage;
+      if (b) return resolve(b);
+      var t0 = Date.now();
+      var t = setInterval(function(){
+        var x = window.AstrBotPluginView || window.AstrBotPluginPage;
+        if (x) { clearInterval(t); resolve(x); }
+        else if (Date.now() - t0 > (timeout||6000)) { clearInterval(t); resolve(null); }
+      }, 80);
+    });
+  }
+  async function apiGet(ep, params){
+    var b = bridge || await waitBridge();
+    if (b) { try { var d = await b.apiGet(ep, params||{}); return d && d.data !== undefined ? d.data : d; } catch(e){} }
+    try {
+      var qs = new URLSearchParams(params||{}).toString();
+      var r = await fetch("/api/v1/plugins/extensions/astrbot_plugin_human_brain/"+ep+(qs?"?"+qs:""), {credentials:"same-origin"});
+      var j = await r.json(); return j && j.data !== undefined ? j.data : j;
+    } catch(e){ return null; }
+  }
+  async function apiPost(ep, body){
+    var b = bridge || await waitBridge();
+    if (b) { try { var d = await b.apiPost(ep, body||{}); return d && d.data !== undefined ? d.data : d; } catch(e){} }
+    try {
+      var r = await fetch("/api/v1/plugins/extensions/astrbot_plugin_human_brain/"+ep, {method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body||{})});
+      var j = await r.json(); return j && j.data !== undefined ? j.data : j;
+    } catch(e){ return null; }
+  }
+  function clamp(x){ x=Number(x)||0; return Math.max(0,Math.min(100,x)); }
+  function esc(t){ return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  var CHEM_LEFT=[
+    ["dopamine","多巴胺","DOPAMINE","#62e4ff",50],
+    ["serotonin","血清素","SEROTONIN","#64f0c1",55],
+    ["oxytocin","催产素","OXYTOCIN","#ff5c9a",45],
+    ["endorphin","内啡肽","ENDORPHIN","#b4a0ff",45]
+  ];
+  var CHEM_RIGHT=[
+    ["cortisol","皮质醇","CORTISOL","#ff8a34",20],
+    ["noradrenaline","去甲肾上腺素","NORADRENALINE","#ffd166",40],
+    ["melatonin","褪黑素","MELATONIN","#9d8bff",10]
+  ];
+  var EMO_ORDER=["joy","trust","anticipation","surprise","sadness","fear","anger","disgust","shame"];
+  var EMO_CN={joy:"开心",trust:"信任",anticipation:"期待",surprise:"惊讶",sadness:"难过",fear:"害怕",anger:"生气",disgust:"厌烦",shame:"害羞"};
+  var DRV=[["hunger","饥饿","HUNGER"],["sleepiness","困意","SLEEP"],["social","社交","SOCIAL"],["curiosity","好奇","CURIO"],["fatigue","疲劳","FATIGUE"],["thirst","口渴","THIRST"]];
+  var REGION=[["pfc","前额叶","PFC"],["amygdala","杏仁核","AMYGDALA"],["hypothalamus","下丘脑","HYPOTHALAMUS"],["hippocampus","海马体","HIPPOCAMPUS"],["dmn","默认模式","DMN"],["broca","语言区","BROCA"]];
+  var sstate = null;
+
+  function vitality(s){
+    var d=s.drive||{};
+    return clamp(100 - (Number(d.hunger)||0)*0.2 - (Number(d.thirst)||0)*0.1 - (Number(d.sleepiness)||0)*0.3 - (Number(d.fatigue)||0)*0.4);
+  }
+  function valence(s){
+    var e=s.emo||{};
+    return ((Number(e.joy)||0) + (Number(e.trust)||0)*0.8 + (Number(e.anticipation)||0)*0.6 + (Number(e.surprise)||0)*0.2
+      - (Number(e.sadness)||0) - (Number(e.fear)||0)*0.8 - (Number(e.anger)||0)*0.8 - (Number(e.disgust)||0)*0.6 - (Number(e.shame)||0)*0.5) / 10;
+  }
+  function moodLabel(v,s){
+    var e=s.emo||{}, top="", tv=0;
+    EMO_ORDER.forEach(function(k){ var x=Number(e[k])||0; if(x>tv){tv=x;top=k;} });
+    if (s.asleep) return "正在睡眠";
+    if (tv < 10) return v > 3 ? "心情不错" : (v < -3 ? "有点低落" : "心情一般，说不上好坏");
+    return "此刻最明显的是 " + (EMO_CN[top]||top);
+  }
+  function calcLevels(s){
+    var c=s.chem||{}, e=s.emo||{}, d=s.drive||{}, now=Date.now()/1000;
+    var focusFresh = s.focus && now-(s.focus_ts||0) < 1800;
+    var thoughtFresh = s.thought && now-(s.thought_ts||0) < 3600;
+    var mem = (s.memory||[]).length;
+    return {
+      pfc: clamp(0.5*(c.serotonin||50)+0.3*(100-(d.sleepiness||0))+0.2*(100-(c.cortisol||0))-0.1*(d.fatigue||0)),
+      amygdala: clamp(Math.max(e.anger||0,e.fear||0)*0.8 + (c.cortisol||0)*0.3 + (e.disgust||0)*0.3),
+      hypothalamus: clamp(Math.max(d.hunger||0,d.thirst||0,d.sleepiness||0,d.social||0)),
+      hippocampus: clamp(20 + mem*8 + (thoughtFresh?20:0)),
+      dmn: clamp(s.asleep?88:(thoughtFresh?68:25)),
+      broca: clamp(focusFresh?58:25)
+    };
+  }
+  function renderChem(id, defs, chem){
+    var el=document.getElementById(id);
+    el.innerHTML=defs.map(function(d){
+      var v=Number((chem||{})[d[0]]||0);
+      return '<div class="stat"><span class="sdot" style="color:'+d[3]+'"></span><div class="sinfo">'
+        +'<div class="sl">'+d[1]+' <i>'+d[2]+'</i></div>'
+        +'<div class="sv">'+v.toFixed(1)+'</div>'
+        +'<div class="sb">基线 '+d[4]+'</div></div></div>';
+    }).join("");
+  }
+  function renderAffect(s){
+    var e=s.emo||{}, top="", tv=0;
+    EMO_ORDER.forEach(function(k){ var x=Number(e[k])||0; if(x>tv){tv=x;top=k;} });
+    document.getElementById("affectWord").textContent = tv<8 ? "平静" : (EMO_CN[top]||top);
+    document.getElementById("affectScore").textContent = (tv/10).toFixed(1);
+    var order=EMO_ORDER.slice().sort(function(a,b){ return (Number(e[b])||0)-(Number(e[a])||0); }).slice(0,4);
+    document.getElementById("affectList").innerHTML=order.map(function(k){
+      var v=Number(e[k])||0;
+      return '<div class="arow"><span class="an">'+(EMO_CN[k]||k)+'</span><span class="ab"><i style="width:'+Math.min(100,v)+'%"></i></span><span class="av">'+v.toFixed(1)+'</span></div>';
+    }).join("");
+  }
+  function renderDrives(s){
+    var d=s.drive||{};
+    document.getElementById("drivesList").innerHTML=DRV.map(function(x){
+      var v=Number(d[x[0]]||0);
+      return '<div class="drv"><div class="dl"><span>'+x[1]+'</span><b>'+v.toFixed(1)+'</b></div><div class="dbar"><i style="width:'+Math.min(100,v)+'%"></i></div></div>';
+    }).join("");
+  }
+  function renderRegions(s){
+    var lv=calcLevels(s);
+    document.getElementById("regions").innerHTML=REGION.map(function(x){
+      var v=Number(lv[x[0]]||0);
+      return '<div class="reg"><div class="rl"><span>'+x[1]+' <small>'+x[2]+'</small></span><b>'+v.toFixed(0)+'%</b></div><div class="rbar"><i style="width:'+Math.min(100,v)+'%"></i></div></div>';
+    }).join("");
+    document.getElementById("mossVal").textContent=Number(s.control||0).toFixed(0);
+  }
+  function renderSub(s){
+    var now=Date.now()/1000;
+    var th = (s.thought && now-(s.thought_ts||0)<3600) ? s.thought : "——";
+    var dream = "";
+    if ((s.dream_log||[]).length) dream=s.dream_log[s.dream_log.length-1].text||"";
+    else if (s.dream && now-(s.dream_ts||0)<3600) dream=s.dream;
+    if (!dream) dream="——";
+    document.getElementById("subThought").textContent=th;
+    document.getElementById("subDream").textContent=dream;
+    document.getElementById("subInner").textContent=(s.inner||"——");
+  }
+  function tickerText(s){
+    var b=[];
+    b.push(s.asleep?"睡眠中":"清醒");
+    b.push(s.auto===false?"自动决策：关":"自动决策：开");
+    if (s.focus && Date.now()/1000-(s.focus_ts||0)<1800) b.push("注意："+s.focus);
+    if ((s.auto_log||[]).length) b.push("刚才："+s.auto_log[s.auto_log.length-1].why);
+    if (s.thought) b.push("念头："+s.thought);
+    return b.join("  ·  ");
+  }
+  function render(s){
+    sstate=s;
+    if(!s){ return; }
+    var c=s.chem||{}, d=s.drive||{}, e=s.emo||{};
+    document.getElementById("vit").textContent=vitality(s).toFixed(1);
+    document.getElementById("statusTxt").textContent=s.asleep?"睡眠":"在线";
+    document.getElementById("coreStage").textContent=s.asleep?("睡 · "+({light:"浅睡",deep:"深睡",rem:"REM"}[s.sleep_stage]||s.sleep_stage||"睡")):"醒着";
+    renderChem("chemLeft",CHEM_LEFT,c);
+    renderChem("chemRight",CHEM_RIGHT,c);
+    var v=valence(s);
+    document.getElementById("coreVal").textContent=(v>=0?"+":"")+v.toFixed(2);
+    document.getElementById("coreLabel").textContent=moodLabel(v,s);
+    renderAffect(s);
+    renderDrives(s);
+    renderRegions(s);
+    renderSub(s);
+    document.getElementById("ticker").textContent=tickerText(s);
+    var ab=document.getElementById("autoBtn");
+    if(ab) ab.textContent="自动："+(s.auto===false?"关":"开");
+  }
+  async function load(){
+    var s=await apiGet("state");
+    sstate=s;
+    if(!s){ document.getElementById("statusTxt").textContent="无数据"; document.getElementById("ticker").textContent="还没有状态，先去私聊或群聊里说句话"; return; }
+    render(s);
+    document.getElementById("clock").textContent=new Date().toLocaleTimeString("zh-CN",{hour12:false});
+  }
+  async function act(a){ await apiPost("action",{action:a}); await load(); }
+  function init(){
+    document.getElementById("refresh").onclick=load;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-act]"), function(btn){
+      btn.onclick=function(){ act(btn.getAttribute("data-act")); };
+    });
+    load();
+    setInterval(load, 5000);
+  }
+  if (document.readyState==="loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+</body>
+</html>
