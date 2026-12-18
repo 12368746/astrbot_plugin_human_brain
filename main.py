@@ -32,6 +32,14 @@ try:
 except Exception:  # noqa: BLE001
     web_request = None
 
+try:
+    from astrbot.api.agents import TextPart
+except Exception:  # noqa: BLE001
+    try:
+        from astrbot.core.agent.message import TextPart
+    except Exception:  # noqa: BLE001
+        TextPart = None
+
 CHEM_BASE = {"dopamine": 50.0, "serotonin": 55.0, "noradrenaline": 40.0,
              "oxytocin": 45.0, "cortisol": 20.0, "endorphin": 45.0, "melatonin": 10.0}
 CHEM_TAU = {"dopamine": 1200.0, "serotonin": 2400.0, "noradrenaline": 600.0,
@@ -941,9 +949,20 @@ class HumanBrain(Star):
             except Exception:
                 pass
             body = self._describe(st, speaker)
-            req.system_prompt = (req.system_prompt or "") + (
-                "\n\n【你此刻的脑子（只作背景倾向，不要复述、不要提这些词）】\n" + body
-            )
+            block = "\n\n【你此刻的脑子（只作背景倾向，不要复述、不要提这些词）】\n" + body
+            try:
+                if not isinstance(req.extra_user_content_parts, list):
+                    req.extra_user_content_parts = []
+                if TextPart is not None:
+                    req.extra_user_content_parts.append(
+                        TextPart(text=block).mark_as_temp()
+                    )
+                else:
+                    req.extra_user_content_parts.append({
+                        "type": "text", "text": block, "_no_save": True,
+                    })
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"human_brain: append temp part failed {e!r}")
         except Exception as e:  # noqa: BLE001
             logger.debug(f"human_brain: inject failed {e!r}")
 

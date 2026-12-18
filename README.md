@@ -285,6 +285,8 @@ data/plugin_data/astrbot_plugin_human_brain/brain_<id>.json
 - **v1.2.0**：性格基线、睡眠分期、奖励预测误差、触发点、关系、长期记忆等。
 - **v1.0.0**：初始版本。
 
+> 完整版本历史见 [CHANGELOG.md](CHANGELOG.md)。
+
 ## License
 
 MIT — 见 [LICENSE](LICENSE)。
